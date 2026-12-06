@@ -5,166 +5,123 @@ import { checkRateLimit } from '../services/rateLimiter';
 import { config } from '../config';
 
 const router = Router();
-
-/**
- * In-app load balancer: caps concurrent /send executions (default 5 lanes).
- * Excess bursts get a fast 503 + Retry-After instead of piling up and OOMing
- * the container. Tune with MAX_CONCURRENT_SENDS. Per-key 3/sec rate limiting
- * still applies on top.
- */
-const MAX_CONCURRENT_SENDS = parseInt(process.env.MAX_CONCURRENT_SENDS || '5', 10);
+const MAX_CONCURRENT_SENDS = Math.max(1, Number.parseInt(process.env.MAX_CONCURRENT_SENDS || '5', 10) || 5);
 let activeSends = 0;
 
 function sendConcurrencyGuard(req: AuthRequest, res: Response, next: NextFunction): void {
   if (activeSends >= MAX_CONCURRENT_SENDS) {
     res.set('Retry-After', '5');
-    res.status(503).json({
-      error: {
-        type: 'overloaded',
-        message: 'Server is busy handling sends. Please retry in a few seconds.',
-      },
-    });
+    res.status(503).json({ error: { type: 'overloaded', message: 'Server is busy handling sends. Please retry in a few seconds.' } });
     return;
   }
   activeSends++;
   let released = false;
   const release = () => {
-    if (!released) {
-      released = true;
-      activeSends = Math.max(0, activeSends - 1);
-    }
+    if (!released) { released = true; activeSends = Math.max(0, activeSends - 1); }
   };
-  res.on('finish', release);
-  res.on('close', release);
+  res.once('finish', release);
+  res.once('close', release);
   next();
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 router.post('/send', authMiddleware, sendConcurrencyGuard, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { from, to, subject, html, text, reply_to, tags, attachments, scheduleInMs } = req.body;
-
-    if (!to || typeof to !== 'string' || !to.trim()) {
-      res.status(400).json({
-        error: { type: 'validation_error', message: 'The "to" field is required as a single recipient email string.' },
-      });
+    const { from, to, subject, html, text, reply_to, tags, attachments, scheduleInMs } = req.body || {};
+    if (typeof to !== 'string' || !to.trim() || !EMAIL_RE.test(to.trim())) {
+      res.status(400).json({ error: { type: 'validation_error', message: 'The "to" field must be one valid recipient email address.' } });
+      return;
+    }
+    if (typeof subject !== 'string' || !subject.trim() || subject.length > 998) {
+      res.status(400).json({ error: { type: 'validation_error', message: 'The "subject" field must be a non-empty string of at most 998 characters.' } });
+      return;
+    }
+    if ((typeof html !== 'string' || !html.trim()) && (typeof text !== 'string' || !text.trim())) {
+      res.status(400).json({ error: { type: 'validation_error', message: 'Either non-empty "html" or "text" content is required.' } });
+      return;
+    }
+    if (html !== undefined && typeof html !== 'string' || text !== undefined && typeof text !== 'string') {
+      res.status(400).json({ error: { type: 'validation_error', message: '"html" and "text" must be strings.' } });
+      return;
+    }
+    if (reply_to !== undefined && (typeof reply_to !== 'string' || !EMAIL_RE.test(reply_to.trim()))) {
+      res.status(400).json({ error: { type: 'validation_error', message: '"reply_to" must be a valid email address.' } });
+      return;
+    }
+    if (scheduleInMs !== undefined && (!Number.isSafeInteger(scheduleInMs) || scheduleInMs < 0 || scheduleInMs > 30 * 24 * 60 * 60 * 1000)) {
+      res.status(400).json({ error: { type: 'validation_error', message: '"scheduleInMs" must be an integer between 0 and 30 days.' } });
+      return;
+    }
+    if (tags !== undefined && (!tags || typeof tags !== 'object' || Array.isArray(tags) ||
+      Object.keys(tags).length > 20 || Object.entries(tags).some(([k, v]) => !k.trim() || k.length > 64 || typeof v !== 'string' || v.length > 256))) {
+      res.status(400).json({ error: { type: 'validation_error', message: '"tags" must be an object with at most 20 string values.' } });
       return;
     }
 
-    if (!subject) {
-      res.status(400).json({
-        error: { type: 'validation_error', message: 'The "subject" field is required.' },
-      });
-      return;
-    }
-
-    if (!html && !text) {
-      res.status(400).json({
-        error: { type: 'validation_error', message: 'Either "html" or "text" content is required.' },
-      });
-      return;
-    }
-
-    // Per-API-key send rate limit (default 3 emails/second).
     const limit = config.emailRateLimit.perSecond;
     const rl = await checkRateLimit(req.apiKey!.id, limit);
     res.set('X-RateLimit-Limit', String(limit));
     res.set('X-RateLimit-Remaining', String(rl.remaining));
     if (!rl.allowed) {
-      res.status(429).json({
-        error: {
-          type: 'rate_limit_exceeded',
-          message: `Rate limit exceeded. Maximum ${limit} email(s) per second per API key. Try again in ${Math.ceil(rl.retryAfterSeconds)}s.`,
-        },
-      });
+      res.status(429).json({ error: { type: 'rate_limit_exceeded', message: `Rate limit exceeded. Maximum ${limit} email(s) per second per API key. Try again in ${Math.ceil(rl.retryAfterSeconds)}s.` } });
       return;
     }
 
-    const input: SendEmailInput = { from, to, subject, html, text, reply_to, tags, attachments, scheduleInMs };
+    const input: SendEmailInput = { from, to: to.trim(), subject: subject.trim(), html, text, reply_to, tags, attachments, scheduleInMs };
     const email = await sendEmail(req.apiKey!.id, input);
-
     res.status(200).json({
-      id: email.id,
-      from: email.from_email,
-      to: email.to_email,
-      subject: email.subject,
-      status: email.status,
-      created_at: email.created_at,
+      id: email.id, from: email.from_email, to: email.to_email,
+      subject: email.subject, status: email.status, created_at: email.created_at,
     });
   } catch (error: any) {
     console.error('Error sending email:', error);
     const msg = error?.message || '';
     if (error?.code === 'queue_unavailable') {
-      res.status(503).json({
-        error: { type: 'queue_unavailable', message: 'The delivery queue is temporarily unavailable (Redis quota exceeded or unreachable). The message was recorded as failed and will NOT be sent automatically.' },
-      });
+      res.status(503).json({ error: { type: 'queue_unavailable', message: 'The delivery queue is temporarily unavailable. The message was recorded as failed and will not be sent automatically.' } });
       return;
     }
-    if (/attachment|base64|image/i.test(msg)) {
-      res.status(400).json({
-        error: { type: 'validation_error', message: msg },
-      });
+    if (/attachment|base64|image|svg/i.test(msg)) {
+      res.status(400).json({ error: { type: 'validation_error', message: msg } });
       return;
     }
-    res.status(500).json({
-      error: { type: 'internal_error', message: 'Failed to send email. Please try again.' },
-    });
+    res.status(500).json({ error: { type: 'internal_error', message: 'Failed to send email. Please try again.' } });
   }
 });
 
 router.get('/', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
-
+  const rawLimit = Number(req.query.limit ?? 50);
+  const rawOffset = Number(req.query.offset ?? 0);
+  const limit = Number.isInteger(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
+  const offset = Number.isInteger(rawOffset) ? Math.max(0, rawOffset) : 0;
   const emails = await getEmailsByApiKeyId(req.apiKey!.id, limit, offset);
-
   res.json({
     data: emails.map((email) => ({
-      id: email.id,
-      from: email.from_email,
-      to: email.to_email,
-      subject: email.subject,
-      status: email.status,
-      created_at: email.created_at,
-      sent_at: email.sent_at,
+      id: email.id, from: email.from_email, to: email.to_email,
+      subject: email.subject, status: email.status,
+      created_at: email.created_at, sent_at: email.sent_at,
     })),
     pagination: { limit, offset },
   });
 });
 
 router.get('/stats', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
-  const stats = await getEmailStats(req.apiKey!.id);
-  res.json(stats);
+  res.json(await getEmailStats(req.apiKey!.id));
 });
 
 router.get('/:id', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
   const email = await getEmailById(req.params.id);
-
   if (!email || email.api_key_id !== req.apiKey!.id) {
-    res.status(404).json({
-      error: { type: 'not_found', message: 'Email not found.' },
-    });
+    res.status(404).json({ error: { type: 'not_found', message: 'Email not found.' } });
     return;
   }
-
   const events = await getEmailEvents(email.id);
-
   res.json({
-    id: email.id,
-    from: email.from_email,
-    to: email.to_email,
-    subject: email.subject,
-    html: email.html,
-    text: email.text,
-    status: email.status,
-    created_at: email.created_at,
-    sent_at: email.sent_at,
-    delivered_at: email.delivered_at,
-    error_message: email.error_message,
-    events: events.map((e: any) => ({
-      event: e.event,
-      timestamp: e.timestamp,
-      details: e.details,
-    })),
+    id: email.id, from: email.from_email, to: email.to_email,
+    subject: email.subject, html: email.html, text: email.text,
+    status: email.status, created_at: email.created_at, sent_at: email.sent_at,
+    delivered_at: email.delivered_at, error_message: email.error_message,
+    events: events.map((e: any) => ({ event: e.event, timestamp: e.timestamp, details: e.details })),
   });
 });
 
