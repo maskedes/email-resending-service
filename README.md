@@ -226,3 +226,18 @@ Your stars help more developers discover this project. Thank you! 🙏
 ## �📝 License
 
 MIT
+
+
+## 🤝 Community, Sponsors & Maintainers
+
+E-NVOY welcomes users, developers, infrastructure partners, documentation writers, testers, security researchers, and sponsors.
+
+- **Contribute:** Open a merge request with a clear description, tests, and any required documentation.
+- **Report a bug or request a feature:** Use [GitLab Issues](https://gitlab.com/maskedes233/email-resending-service/-/issues).
+- **Discuss a change:** Start with an issue before large or breaking changes.
+- **Maintainers:** Maintainer candidates should first contribute a few reviewed changes and describe their experience in an issue.
+- **Sponsors & partners:** Open an issue titled `Sponsorship or partnership proposal` describing the support offered (funding, credits, infrastructure, deliverability expertise, or services).
+
+Project communication currently uses GitLab issues and merge requests. Role-based email aliases (such as `sponsors@`, `contributors@`, `maintainers@`, and `security@`) are suggested routing names only; they are **not advertised as active mailboxes** until DNS/email forwarding and inbox delivery are configured and tested.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SPONSORS.md](SPONSORS.md), [MAINTAINERS.md](MAINTAINERS.md), and [SECURITY.md](SECURITY.md).
