@@ -241,3 +241,11 @@ E-NVOY welcomes users, developers, infrastructure partners, documentation writer
 Project communication currently uses GitLab issues and merge requests. Role-based email aliases (such as `sponsors@`, `contributors@`, `maintainers@`, and `security@`) are suggested routing names only; they are **not advertised as active mailboxes** until DNS/email forwarding and inbox delivery are configured and tested.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SPONSORS.md](SPONSORS.md), [MAINTAINERS.md](MAINTAINERS.md), and [SECURITY.md](SECURITY.md).
+
+
+## 📄 License
+
+This project is licensed under the **MIT License**. You may use, modify, and
+redistribute the software subject to the terms in [LICENSE](LICENSE).
+
+SPDX-License-Identifier: MIT
