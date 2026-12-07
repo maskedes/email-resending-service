@@ -88,9 +88,7 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon)
-     * - public assets served from /public (logo-icon.svg, logo.svg, fonts, css,
-     *   images). Without this, /logo-icon.svg etc. were treated as protected
-     *   routes and redirected to /login, so the logo never rendered.
+     * - public assets served from /public (fonts, css, images).
      * - SEO/verification files (robots.txt, sitemap.xml, *.html verification
      *   files). These must be served publicly and unauthenticated so Google
      *   Search Console can read them; otherwise they get redirected to /login.
