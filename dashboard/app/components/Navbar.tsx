@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
-import EnvoyLogoMark from 'dashboard/components/EnvoyLogoMark';
+import EnvoyLogoMark from '@/components/EnvoyLogoMark';
 import {
   RestApiIcon,
   SmtpIcon,
