@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import EnvoyLogoMark from './EnvoyLogoMark';
 const FOOTER_LINKS = [
   {
     title: 'Product',
@@ -35,11 +36,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo-icon.svg"
-                alt="E-NVOY"
-                className="h-7 w-7"
-              />
+              <EnvoyLogoMark className="h-7 w-7" />
               <span className="text-lg font-semibold text-white">E-NVOY</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed text-zinc-500">

@@ -6,6 +6,7 @@ import SmsIcon from '@/components/icons/SmsIcon';
 import SiteLinkIcon from '@/components/icons/SiteLinkIcon';
 import LinkIcon from '@/components/icons/LinkIcon';
 
+import EnvoyLogoMark from '@/components/EnvoyLogoMark';
 const SettingsIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" className="text-2xl shrink-0" aria-hidden="true">
     <path d="M0 0h24v24H0z" fill="none" />
@@ -96,7 +97,7 @@ export default function Sidebar({ className = '' }: { className?: string }) {
       {/* Logo */}
       <div className="flex h-16 items-center justify-center border-b border-canvas-border px-6">
         <Link href="/overview" className="flex items-center gap-3">
-          <img src="/logo-icon.svg" alt="E-NVOY" className="h-8 w-8" width={32} height={32} />
+          <EnvoyLogoMark className="h-8 w-8" />
           <span className="text-xl font-bold text-[var(--fg)]">E-NVOY</span>
         </Link>
       </div>

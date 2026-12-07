@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Navbar from './components/Navbar';
 import HeroLanguageTabs from './components/HeroLanguageTabs';
 import { API_URL } from '@/lib/api';
+import EnvoyLogoMark from '@/components/EnvoyLogoMark';
 import {
   RestApiIcon,
   SmtpIcon,
@@ -294,7 +295,7 @@ export default function Home() {
             {/* Left: brand */}
             <div className="text-center md:text-left">
               <div className="flex items-center justify-center gap-2 text-lg font-semibold text-white md:justify-start">
-                <img src="/logo-icon.svg" alt="E-NVOY" className="h-7 w-7" width={28} height={28} />
+                <EnvoyLogoMark className="h-7 w-7" />
                 <span>E-NVOY</span>
               </div>
             </div>
