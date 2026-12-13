@@ -1,17 +1,24 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import EnvoyBrandLockup from './EnvoyBrandLockup';
 
-/** sessionStorage flag so the splash only plays once per browser session. */
-const STORAGE_KEY = 'envoy-splash-shown';
 /** Keep the splash on screen at least this long (avoids a flash). */
 const MIN_VISIBLE_MS = 350;
 /** Never block the page longer than this while validating the session. */
 const MAX_VISIBLE_MS = 2500;
 const FADE_MS = 280;
+/** Pages a signed-in user should be sent away from, to the home screen. */
+const AUTH_PAGES = ['/login', '/signup', '/forgot-password', '/reset-password'];
+
+/**
+ * Show the splash once per full page load. A module-level flag survives
+ * client-side navigation but resets on refresh, so every load/refresh replays
+ * the splash while navigation within the app stays instant.
+ */
+let shownThisLoad = false;
 
 /** Cheap local check: does a Supabase auth cookie exist? No network involved. */
 function hasSessionCookie(): boolean {
@@ -31,26 +38,17 @@ function hasSessionCookie(): boolean {
  *   100% → server session check (/api/auth/me) resolved, or none needed
  *
  * It fades out as soon as the check resolves (min 350 ms, max 2.5 s), so the
- * splash never adds fixed latency to the page. Shown once per tab/session.
+ * splash never adds fixed latency to the page. Replays on every load/refresh.
  */
 export default function SplashScreen() {
   const pathname = usePathname();
+  const router = useRouter();
   const [progress, setProgress] = useState(8);
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    const html = document.documentElement;
-    let alreadyShown = false;
-    try {
-      alreadyShown = sessionStorage.getItem(STORAGE_KEY) === '1';
-    } catch {
-      // sessionStorage unavailable (private mode) — just show the splash.
-    }
-
-    if (alreadyShown) {
-      // The pre-paint script already added this class; keep them in sync.
-      html.classList.add('envoy-splash-done');
+    if (shownThisLoad) {
       setHidden(true);
       return;
     }
@@ -74,12 +72,7 @@ export default function SplashScreen() {
           timers.push(
             setTimeout(() => {
               if (cancelled) return;
-              html.classList.add('envoy-splash-done');
-              try {
-                sessionStorage.setItem(STORAGE_KEY, '1');
-              } catch {
-                // ignore storage failures
-              }
+              shownThisLoad = true;
               setHidden(true);
             }, reduceMotion ? 0 : FADE_MS)
           );
@@ -96,6 +89,13 @@ export default function SplashScreen() {
       // fills while it runs and the splash leaves as soon as it resolves.
       timers.push(setTimeout(() => finish(100), reduceMotion ? 600 : MAX_VISIBLE_MS));
       fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal })
+        .then((res) => {
+          // Signed in on an auth page → go to the home screen.
+          if (res.ok && AUTH_PAGES.includes(pathname ?? '')) {
+            shownThisLoad = true;
+            router.replace('/overview');
+          }
+        })
         .catch(() => undefined)
         .finally(() => finish(100));
     }
@@ -105,7 +105,7 @@ export default function SplashScreen() {
       controller.abort();
       timers.forEach(clearTimeout);
     };
-  }, [pathname]);
+  }, [pathname, router]);
 
   if (hidden) return null;
 

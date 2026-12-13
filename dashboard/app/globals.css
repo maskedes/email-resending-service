@@ -433,10 +433,6 @@ svg {
   opacity: 0;
   visibility: hidden;
 }
-/* Hard-hide on repeat visits, set before paint by the inline script. */
-html.envoy-splash-done .envoy-splash {
-  display: none !important;
-}
 .envoy-splash-glow {
   position: absolute;
   width: min(70vw, 640px);
