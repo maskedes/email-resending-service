@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { User } from '@supabase/supabase-js';
-import { cacheGet, cacheSet } from '@/lib/cache';
+import { cacheDelete, cacheGet, cacheSet } from '@/lib/cache';
 
 /**
  * Reads the Supabase session cookie value, used to key the auth cache so we
@@ -57,7 +57,20 @@ export async function updateSession(request: NextRequest) {
   // IMPORTANT: do not run code between createServerClient and auth.getUser().
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+
+  // Stale/invalid refresh token (e.g. revoked or expired session): drop the
+  // auth cookies so every subsequent request doesn't retry a failing
+  // Supabase Auth call, and stop trusting any cached user for this token.
+  if (error && /refresh token|invalid|not found/i.test(error.message)) {
+    if (cacheKey) cacheDelete(cacheKey);
+    request.cookies
+      .getAll()
+      .filter((ck) => ck.name.startsWith('sb-'))
+      .forEach((ck) => supabaseResponse.cookies.delete(ck.name));
+    return { supabaseResponse, user: null };
+  }
 
   if (user && cacheKey) cacheSet(cacheKey, user, 60_000);
   return { supabaseResponse, user };
