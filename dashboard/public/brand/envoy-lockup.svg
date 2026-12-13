@@ -19,9 +19,9 @@
   </svg>
 
   <!-- Wordmark -->
-  <text x="492" y="688" text-anchor="middle"
+  <text x="497" y="700" text-anchor="middle"
         font-family="Inter, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif"
-        font-size="236" font-weight="900" letter-spacing="22" fill="#0045D6">ENVOY</text>
+        font-size="268" font-weight="900" letter-spacing="0" fill="#0045D6">Envoy</text>
 
   <!-- Tagline -->
   <text x="498" y="793" text-anchor="middle"

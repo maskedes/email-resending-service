@@ -21,7 +21,7 @@ export default function EnvoyBrandLockup({
     <div className={`envoy-lockup ${className}`.trim()} role="img" aria-label="ENVOY — Mail service">
       <EnvoyLogoMark className={`envoy-lockup-mark ${markClassName}`.trim()} aria-hidden="true" />
       <span className="envoy-lockup-word" aria-hidden="true">
-        ENVOY
+        Envoy
       </span>
       {showTagline && (
         <span className="envoy-lockup-tag" aria-hidden="true">
