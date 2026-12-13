@@ -427,7 +427,7 @@ svg {
     var(--bg);
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.28s ease, visibility 0.28s ease;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 .envoy-splash[data-leaving='true'] {
   opacity: 0;
@@ -471,7 +471,7 @@ svg {
   border-radius: 999px;
   background: linear-gradient(90deg, #fc0257, #fdd002, #0045d6, #01cd93);
   /* Determinate: the width is driven by the auth bootstrap progress. */
-  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .envoy-splash-hint {
   margin: 0;

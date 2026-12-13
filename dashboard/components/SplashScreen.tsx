@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 
 import EnvoyBrandLockup from './EnvoyBrandLockup';
 
-/** Keep the splash on screen at least this long (avoids a flash). */
-const MIN_VISIBLE_MS = 350;
+/** Keep the splash on screen at least this long (a branded beat). */
+const MIN_VISIBLE_MS = 1500;
 /** Never block the page longer than this while validating the session. */
-const MAX_VISIBLE_MS = 2500;
-const FADE_MS = 280;
+const MAX_VISIBLE_MS = 4000;
+const FADE_MS = 450;
 /** Pages a signed-in user should be sent away from, to the home screen. */
 const AUTH_PAGES = ['/login', '/signup', '/forgot-password', '/reset-password'];
 
@@ -37,8 +37,9 @@ function hasSessionCookie(): boolean {
  *   45% → local session cookie found (no network)
  *   100% → server session check (/api/auth/me) resolved, or none needed
  *
- * It fades out as soon as the check resolves (min 350 ms, max 2.5 s), so the
- * splash never adds fixed latency to the page. Replays on every load/refresh.
+ * It fades out once the check resolves (min 1.5 s, max 4 s), so the splash
+ * stays long enough to be seen without blocking a slow network forever.
+ * Replays on every load/refresh.
  */
 export default function SplashScreen() {
   const pathname = usePathname();
