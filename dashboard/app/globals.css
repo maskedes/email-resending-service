@@ -406,5 +406,133 @@ svg {
   cursor: not-allowed;
 }
 
+/* ─── Brand lockup (envelope mark + ENVOY + Mail service) ──────────────────── */
+.envoy-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+}
+.envoy-lockup-mark {
+  display: block;
+  width: 15rem;
+  max-width: 64vw;
+  height: auto;
+}
+.envoy-lockup-word {
+  margin-top: 0.4rem;
+  padding-left: 0.14em; /* balance the trailing letter-spacing */
+  color: #0045d6;
+  font-weight: 900;
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  line-height: 0.95;
+  letter-spacing: 0.14em;
+}
+.envoy-lockup-tag {
+  color: #02cf95;
+  font-weight: 800;
+  font-size: clamp(0.9rem, 2.6vw, 1.15rem);
+  letter-spacing: 0.05em;
+}
+
+/* ─── First-load splash screen ─────────────────────────────────────────────── */
+.envoy-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #f4f7ff 55%, #eef2fb 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.42s ease, visibility 0.42s ease;
+}
+.envoy-splash[data-leaving='true'] {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Hard-hide on repeat visits, set before paint by the inline script. */
+html.envoy-splash-done .envoy-splash {
+  display: none !important;
+}
+.envoy-splash-glow {
+  position: absolute;
+  width: min(70vw, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(6px);
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(252, 2, 87, 0.1), transparent 45%),
+    radial-gradient(circle at 70% 32%, rgba(253, 208, 2, 0.13), transparent 45%),
+    radial-gradient(circle at 38% 76%, rgba(1, 205, 147, 0.13), transparent 45%),
+    radial-gradient(circle at 66% 70%, rgba(0, 69, 214, 0.12), transparent 50%);
+}
+.envoy-splash-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 2rem;
+}
+.envoy-splash-mark {
+  animation: envoy-splash-breathe 2.6s ease-in-out infinite;
+}
+.envoy-splash-bar {
+  width: clamp(160px, 40vw, 220px);
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 69, 214, 0.12);
+}
+.envoy-splash-bar > span {
+  display: block;
+  height: 100%;
+  width: 38%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fc0257, #fdd002, #0045d6, #01cd93);
+  animation: envoy-splash-bar 1.1s ease-in-out infinite;
+}
+.envoy-splash-hint {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@keyframes envoy-splash-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+@keyframes envoy-splash-bar {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .envoy-splash {
+    transition-duration: 0.01s;
+  }
+  .envoy-splash-mark {
+    animation: none;
+  }
+  .envoy-splash-bar > span {
+    animation: none;
+    width: 100%;
+  }
+}
+
 /* Fallback for browsers without @property */
 

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ReactNode } from 'react';
 
 import EnvoyLogoMark from '@/components/EnvoyLogoMark';
+import SplashScreen from '@/components/SplashScreen';
 /**
  * Resend-style centered auth shell with a single card on a dark blurred background.
  */
@@ -16,6 +17,7 @@ export default function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-white">
+      <SplashScreen />
       <header className="flex h-14 items-center gap-3 px-6 sm:px-10">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-white">
           <EnvoyLogoMark className="h-7 w-7" />

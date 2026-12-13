@@ -154,6 +154,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var t=localStorage.getItem('envoy-theme');var root=document.documentElement;if(t==='light'){root.classList.add('light');root.style.colorScheme='light';}else{root.style.colorScheme='dark';}}catch(e){}})();`,
           }}
         />
+        {/* Skip the splash screen on repeat visits within the same session (pre-paint). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(sessionStorage.getItem('envoy-splash-shown')==='1'){document.documentElement.classList.add('envoy-splash-done');}}catch(e){}})();`,
+          }}
+        />
+        {/* Without JS the splash can never dismiss — hide it entirely. */}
+        <noscript>
+          <style dangerouslySetInnerHTML={{ __html: '.envoy-splash{display:none !important;}' }} />
+        </noscript>
         <ThemeProvider>
           {children}
           <CookieConsent />
