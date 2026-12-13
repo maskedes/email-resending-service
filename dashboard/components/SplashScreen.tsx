@@ -74,7 +74,7 @@ export default function SplashScreen() {
     >
       <div className="envoy-splash-glow" aria-hidden="true" />
       <div className="envoy-splash-inner">
-        <EnvoyBrandLockup className="envoy-splash-lockup" markClassName="envoy-splash-mark" />
+        <EnvoyBrandLockup className="envoy-splash-lockup envoy-splash-mark" />
         <div className="envoy-splash-bar" aria-hidden="true">
           <span />
         </div>

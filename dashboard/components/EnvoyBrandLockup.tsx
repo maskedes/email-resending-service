@@ -1,33 +1,23 @@
-import EnvoyLogoMark from './EnvoyLogoMark';
-
 type EnvoyBrandLockupProps = {
   className?: string;
-  markClassName?: string;
-  /** Hide the "Mail service" tagline for compact placements. */
-  showTagline?: boolean;
 };
 
 /**
- * Vertical E-NVOY brand lockup: envelope mark + "ENVOY" wordmark + tagline.
- * Rebuilt as crisp HTML/SVG (no raster asset) from the official brand artwork.
- * Colours match the source: wordmark #0045D6, tagline #02CF95.
+ * E-NVOY brand lockup (envelope mark + Envoy wordmark + tagline).
+ *
+ * Renders the exact traced vector artwork from /brand/envoy-lockup.svg
+ * instead of live text, so the logo is pixel-identical on every machine
+ * regardless of installed fonts.
  */
-export default function EnvoyBrandLockup({
-  className = '',
-  markClassName = '',
-  showTagline = true,
-}: EnvoyBrandLockupProps) {
+export default function EnvoyBrandLockup({ className = '' }: EnvoyBrandLockupProps) {
   return (
-    <div className={`envoy-lockup ${className}`.trim()} role="img" aria-label="ENVOY — Mail service">
-      <EnvoyLogoMark className={`envoy-lockup-mark ${markClassName}`.trim()} aria-hidden="true" />
-      <span className="envoy-lockup-word" aria-hidden="true">
-        Envoy
-      </span>
-      {showTagline && (
-        <span className="envoy-lockup-tag" aria-hidden="true">
-          Mail service
-        </span>
-      )}
-    </div>
+    <img
+      src="/brand/envoy-lockup.svg"
+      alt="ENVOY Mail service"
+      width={1254}
+      height={1254}
+      className={`envoy-lockup ${className}`.trim()}
+      decoding="async"
+    />
   );
 }

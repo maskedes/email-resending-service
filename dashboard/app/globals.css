@@ -406,33 +406,12 @@ svg {
   cursor: not-allowed;
 }
 
-/* ─── Brand lockup (envelope mark + ENVOY + Mail service) ──────────────────── */
+/* ─── Brand lockup (exact traced SVG) ─────────────────────────────────────── */
 .envoy-lockup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.5rem;
-}
-.envoy-lockup-mark {
   display: block;
-  width: 15rem;
-  max-width: 64vw;
+  width: clamp(16rem, 52vw, 21rem);
   height: auto;
-}
-.envoy-lockup-word {
-  margin-top: 0.4rem;
-  color: #0045d6;
-  font-weight: 900;
-  font-size: clamp(2.2rem, 7.5vw, 3.5rem);
-  line-height: 0.95;
-  letter-spacing: 0;
-}
-.envoy-lockup-tag {
-  color: #02cf95;
-  font-weight: 800;
-  font-size: clamp(0.9rem, 2.6vw, 1.15rem);
-  letter-spacing: 0.05em;
+  margin: 0 auto;
 }
 
 /* ─── First-load splash screen ─────────────────────────────────────────────── */
