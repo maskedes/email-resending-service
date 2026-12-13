@@ -8,6 +8,10 @@ const nextConfig = {
   turbopack: {
     root: dirname(fileURLToPath(import.meta.url)),
   },
+  // Opt this app into agent-assisted security upgrades (`next upgrade --agent=security`).
+  experimental: {
+    agentUpgrade: 'security',
+  },
   // Allow the backend to be reached from Vercel serverless functions
   async rewrites() {
     return [];
