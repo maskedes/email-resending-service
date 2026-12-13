@@ -422,7 +422,9 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #f4f7ff 55%, #eef2fb 100%);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(148, 163, 184, 0.10) 0%, transparent 60%),
+    var(--bg);
   opacity: 1;
   visibility: visible;
   transition: opacity 0.42s ease, visibility 0.42s ease;
@@ -464,7 +466,7 @@ html.envoy-splash-done .envoy-splash {
   height: 5px;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(0, 69, 214, 0.12);
+  background: var(--canvas-border);
 }
 .envoy-splash-bar > span {
   display: block;
@@ -476,7 +478,7 @@ html.envoy-splash-done .envoy-splash {
 }
 .envoy-splash-hint {
   margin: 0;
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;
