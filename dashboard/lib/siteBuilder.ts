@@ -369,7 +369,7 @@ function anchorHref(url: string): string {
   return esc(`https://${u}`);
 }
 
-function themeVars(t: SiteTheme): string {
+export function themeVars(t: SiteTheme): string {
   if (t.mode === 'light') {
     return `--acc:${t.accent};--accfg:${onColor(t.accent)};--bg:#ffffff;--fg:#0f172a;--muted:#475569;--card:#f8fafc;--bd:rgba(15,23,42,.1)`;
   }

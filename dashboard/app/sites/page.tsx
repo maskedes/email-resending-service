@@ -14,6 +14,8 @@ import {
   parseModel,
   renderModel,
   templateModel,
+  themeVars,
+  type SiteTheme,
 } from '@/lib/siteBuilder';
 
 const SITE_DOMAIN = process.env.NEXT_PUBLIC_SITE_DOMAIN || 'onboard.qd.je';
@@ -534,6 +536,124 @@ function SectionIcon({ name }: { name: string }) {
   );
 }
 
+const PREVIEW_BRIDGE = `<script>addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='envoy-preview-theme')return;var r=document.documentElement;for(var k in d.vars){r.style.setProperty(k,d.vars[k]);}});</script>`;
+
+function withPreviewBridge(h: string): string {
+  if (h.includes('envoy-preview-theme')) return h;
+  return /<\/body>/i.test(h) ? h.replace(/<\/body>/i, `${PREVIEW_BRIDGE}</body>`) : h + PREVIEW_BRIDGE;
+}
+
+/** Compare two preview documents ignoring theme vars, the builder marker and the (invisible) title. */
+function normalizePreviewHtml(h: string): string {
+  return h
+    .replace(/<!--\s*ENVOY-SITES:v1[\s\S]*?-->/g, '')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title></title>')
+    .replace(/:root\{[^}]*\}/g, ':root{}');
+}
+
+/**
+ * Live preview that never flashes black.
+ *
+ * Theme-only edits (accent colour picker, dark/light) are pushed into the
+ * already-loaded preview document via postMessage, so dragging the colour
+ * picker repaints instantly with no iframe reload. Structural edits load
+ * into a hidden second iframe and only swap in once ready — the current
+ * preview stays fully visible the whole time.
+ */
+function PreviewFrame({ html, theme, device }: { html: string; theme: SiteTheme; device: 'desktop' | 'mobile' }) {
+  const framesRef = useRef<Array<HTMLIFrameElement | null>>([null, null]);
+  const [docs, setDocs] = useState<[string, string]>(() => [withPreviewBridge(html), '']);
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  const shownRef = useRef(html);
+  const pendingRef = useRef<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+
+  const postTheme = useCallback((idx: number) => {
+    const win = framesRef.current[idx]?.contentWindow;
+    if (!win) return;
+    const vars: Record<string, string> = {};
+    themeVars(themeRef.current)
+      .split(';')
+      .forEach((pair) => {
+        const i = pair.indexOf(':');
+        if (i > 0) vars[pair.slice(0, i).trim()] = pair.slice(i + 1).trim();
+      });
+    win.postMessage({ type: 'envoy-preview-theme', vars }, '*');
+  }, []);
+
+  useEffect(() => {
+    // Theme-only change: repaint in place, no reload, no blink.
+    if (pendingRef.current === null && normalizePreviewHtml(html) === normalizePreviewHtml(shownRef.current)) {
+      postTheme(activeRef.current);
+      return;
+    }
+    // Structural change: coalesce rapid edits, then load into the hidden frame.
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      const next = 1 - activeRef.current;
+      pendingRef.current = html;
+      setDocs((prevDocs) => {
+        const nd: [string, string] = [...prevDocs];
+        nd[next] = withPreviewBridge(html);
+        return nd;
+      });
+    }, 120);
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, [html, theme, postTheme]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  const onLoad = (idx: number) => {
+    if (pendingRef.current === null || idx === activeRef.current) return;
+    if (docs[idx] !== withPreviewBridge(pendingRef.current)) return;
+    shownRef.current = pendingRef.current;
+    pendingRef.current = null;
+    activeRef.current = idx;
+    setActive(idx);
+    postTheme(idx);
+  };
+
+  return (
+    <div
+      className="relative h-full w-full overflow-hidden border border-white/10"
+      style={{
+        width: device === 'mobile' ? 390 : '100%',
+        margin: device === 'mobile' ? '0 auto' : undefined,
+        background: theme.mode === 'dark' ? '#0b0d12' : '#ffffff',
+      }}
+    >
+      {[0, 1].map((idx) => (
+        <iframe
+          key={idx}
+          ref={(el) => {
+            framesRef.current[idx] = el;
+          }}
+          title="Live preview"
+          srcDoc={docs[idx] || undefined}
+          sandbox="allow-scripts allow-forms allow-modals allow-popups"
+          onLoad={() => onLoad(idx)}
+          className="absolute inset-0 h-full w-full border-0 bg-white transition-opacity duration-200"
+          style={{
+            opacity: active === idx ? 1 : 0,
+            visibility: active === idx ? 'visible' : 'hidden',
+            pointerEvents: active === idx ? 'auto' : 'none',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function SiteEditor({
   draft,
   sites,
@@ -1009,17 +1129,7 @@ function SiteEditor({
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
-              <div
-                className="h-full w-full overflow-hidden border border-white/10 bg-white transition-all"
-                style={{ width: device === 'mobile' ? 390 : '100%', margin: device === 'mobile' ? '0 auto' : undefined }}
-              >
-                <iframe
-                  title="Live preview"
-                  srcDoc={prev}
-                  sandbox="allow-scripts allow-forms allow-modals allow-popups"
-                  className="h-full w-full border-0 bg-white"
-                />
-              </div>
+              <PreviewFrame html={prev} theme={model.theme} device={device} />
             </div>
             <p className="border-t border-canvas-border bg-canvas-raised px-4 py-1.5 text-[13px] text-slate-300">Preview updates as you edit your sections.</p>
           </div>

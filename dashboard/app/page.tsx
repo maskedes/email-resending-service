@@ -326,8 +326,26 @@ export default function Home() {
           </div>
 
           {/* Bottom line */}
-          <div className="mt-8 border-t border-canvas-border/50 pt-6 text-center text-xs text-slate-600">
-            © 2026 E-NVOY is open source.
+          <div className="mt-8 border-t border-canvas-border/50 pt-6">
+            <div className="flex justify-center">
+              <a
+                href="https://www.webcomforts.com/tools/site-audit/awards/WCA-2026-1134"
+                target="_blank"
+                rel="noopener"
+                title="100% Site Health — WebComforts"
+              >
+                <img
+                  src="https://www.webcomforts.com/mtill-uploads/files/site-health-verified.svg?v=8.76"
+                  alt="100% Site Health awarded by WebComforts"
+                  width={114}
+                  height={126}
+                  loading="lazy"
+                />
+              </a>
+            </div>
+            <p className="mt-4 text-center text-xs text-slate-600">
+              © 2026 E-NVOY is open source.
+            </p>
           </div>
         </div>
       </footer>
