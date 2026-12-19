@@ -11,7 +11,7 @@
     </shape>
   </item>
   <item
-      android:drawable="@drawable/ic_envoy"
+      android:drawable="@drawable/ic_envoy_lockup"
       android:gravity="center"
       android:width="160dp"
       android:height="160dp" />
