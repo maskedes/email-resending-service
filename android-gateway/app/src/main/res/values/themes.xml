@@ -13,4 +13,12 @@
     <item name="android:statusBarColor">@color/envoy_teal</item>
     <item name="android:windowLightStatusBar">false</item>
   </style>
+
+  <!-- Splash: same brand, but the window background is the E-NVOY mark so it
+       is visible before the activity draws anything. -->
+  <style name="Theme.ENVOY.Splash" parent="Theme.ENVOY">
+    <item name="android:windowBackground">@drawable/splash_bg</item>
+    <item name="android:statusBarColor">@color/envoy_teal</item>
+    <item name="android:navigationBarColor">@color/envoy_teal_dark</item>
+  </style>
 </resources>

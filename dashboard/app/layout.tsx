@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description:
     'E-NVOY by Ink E-socialz Inc. Free open source email platform with SMTP relay, REST API, and real-time delivery tracking for transactional and marketing emails.',
   alternates: { canonical: '/' },
-  icons: { icon: '/favicon.ico' },
+  icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }] },
   // ─── Search-engine webmaster verification ───────────────────────────────
   // Bing/Google codes come from env (set them in .env.local or the host
   // panel). They are omitted entirely when unset — never shipped as a

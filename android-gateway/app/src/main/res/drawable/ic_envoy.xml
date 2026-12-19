@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="584"
+    android:viewportHeight="584">
+    <!-- E-NVOY envelope, exact paths/colours from the dashboard EnvoyLogoMark
+         (dashboard/components/EnvoyLogoMark.tsx / public/favicon.svg). -->
+    <group
+        android:translateX="-440"
+        android:translateY="-129.5">
+        <path
+            android:fillColor="#0045D6"
+            android:pathData="M498,247H966A42,42 0 0 1 1008,289V554A42,42 0 0 1 966,596H498A42,42 0 0 1 456,554V289A42,42 0 0 1 498,247Z" />
+        <path
+            android:fillColor="#01CD93"
+            android:pathData="M498 247H966Q1008 247 1008 289L730 487L456 289Q456 247 498 247Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M474 283L730 489L987 283" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M474 568L638 428" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M988 568L822 424" />
+    </group>
+</vector>

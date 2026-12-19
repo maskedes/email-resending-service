@@ -127,7 +127,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <ImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="6dp"
-          android:src="@drawable/ic_phone_android" android:tint="@color/envoy_teal"
+          android:src="@drawable/ic_envoy"
           android:background="@color/envoy_teal_container" />
         <TextView
           android:id="@+id/statusSmsTxt"
