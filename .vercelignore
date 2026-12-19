@@ -1,0 +1,13 @@
+# Build artifacts and caches - never part of a deployment
+android-gateway/app/build
+android-gateway/build
+android-gateway/.gradle
+android-gateway/*.log
+dashboard/.next
+node_modules
+
+# Signing secrets must never leave the machine
+android-gateway/keystore.properties
+android-gateway/keystore
+
+# Keep the OTA payload (dashboard/public/gateway/app-release.apk) uploaded.

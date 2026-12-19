@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   '/delivery-tracking',
   '/bullmq-queue',
   '/self-hosted',
+  // Android gateway OTA: public update manifest (the APK is a static asset).
+  '/api/gateway/update',
   // Public user content: sites published on <sub>.<SITE_DOMAIN> and short links.
   '/site',
   '/s',
@@ -93,7 +95,7 @@ export const config = {
      *   files). These must be served publicly and unauthenticated so Google
      *   Search Console can read them; otherwise they get redirected to /login.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|woff|woff2|ttf|eot|otf|pdf|txt|map|xml|html)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|woff|woff2|ttf|eot|otf|pdf|txt|map|xml|html|apk)$).*)',
   ],
 };
 
