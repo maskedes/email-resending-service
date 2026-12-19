@@ -12,59 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <LinearLayout
-      android:orientation="vertical"
-      android:background="@drawable/header_bg"
-      android:padding="24dp"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content">
-
-      <LinearLayout
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp">
-
-        <ImageView
-          android:layout_width="48dp"
-          android:layout_height="48dp"
-          android:src="@drawable/ic_envoy_lockup"
-          android:contentDescription="App Icon"
-          android:layout_marginEnd="12dp"
-          android:background="@drawable/icon_chip"
-          android:padding="11dp" />
-
-        <LinearLayout
-          android:orientation="vertical"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content">
-
-          <TextView
-            android:textSize="21sp"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="E-NVOY — sms gateway"
-            android:shadowColor="#80000000"
-            android:shadowDx="0"
-            android:shadowDy="2"
-            android:shadowRadius="4"
-            android:letterSpacing="0.02" />
-
-          <TextView
-            android:textSize="12sp"
-            android:textColor="@color/white"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Streamline your SMS relay"
-            android:alpha="0.95"
-            android:letterSpacing="0.01" />
-        </LinearLayout>
-      </LinearLayout>
-    </LinearLayout>
+    <!-- Single top section: device strip with the notification bell. -->
 
     <!-- Device-info strip: flat, hairline below (TextBee structure) -->
     <LinearLayout
@@ -147,6 +95,16 @@
           android:layout_height="wrap_content"
           android:text="Gateway" />
       </LinearLayout>
+
+      <ImageButton
+        android:id="@+id/btnNotifications"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="4dp"
+        android:src="@drawable/ic_notifications"
+        android:tint="@color/envoy_teal"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Notifications" />
     </LinearLayout>
 
     <View
@@ -476,4 +434,12 @@
         android:layout_height="wrap_content" />
     </LinearLayout>
   </ScrollView>
+
+  <!-- Single continuous splash: painted by the window background before this
+       layout inflates, then held here for a short beat and faded out. -->
+  <View
+    android:id="@+id/splashOverlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/splash_bg" />
 </RelativeLayout>

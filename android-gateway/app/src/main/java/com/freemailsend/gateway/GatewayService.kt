@@ -152,6 +152,11 @@ class GatewayService : Service() {
             for (i in 0 until minOf(arr.length(), 99)) out.put(arr.getJSONObject(i))
             p.edit().putString("smsLog", out.toString()).apply()
             sendBroadcast(Intent(ACTION_LOG_UPDATED).setPackage(packageName))
+            // Keep the status-bar notification in sync with the notification screen.
+            try {
+                (getSystemService(NotificationManager::class.java))
+                    .notify(1, notification("$status — $to"))
+            } catch (_: Exception) {}
         } catch (_: Exception) {}
     }
 
@@ -195,9 +200,28 @@ class GatewayService : Service() {
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel("gateway", "Gateway", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(
+                "gateway", "E-NVOY Gateway", NotificationManager.IMPORTANCE_LOW
+            ).apply { description = "SMS relay status and recent messages" }
             (getSystemService(NotificationManager::class.java)).createNotificationChannel(ch)
         }
     }
-    private fun notification(text: String): Notification = NotificationCompat.Builder(this, "gateway").setContentTitle(text).setSmallIcon(android.R.drawable.stat_sys_upload).setOngoing(true).build()
+
+    /** Branded notification: lockup small icon, tap opens the notification screen. */
+    private fun notification(text: String): Notification {
+        val open = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, NotificationsActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        return NotificationCompat.Builder(this, "gateway")
+            .setContentTitle("E-NVOY Gateway")
+            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_stat_envoy)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
 }

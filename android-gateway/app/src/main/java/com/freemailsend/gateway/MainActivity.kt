@@ -9,8 +9,12 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -78,6 +82,19 @@ class MainActivity : AppCompatActivity() {
         applyThemeMode() // must run before inflation so the night qualifier applies
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // One continuous splash: the window background shows the mark before the
+        // layout inflates; this overlay holds it briefly then fades to the app.
+        val splashOverlay = findViewById<View>(R.id.splashOverlay)
+        splashOverlay.postDelayed({
+            splashOverlay.animate().alpha(0f).setDuration(300).withEndAction {
+                splashOverlay.visibility = View.GONE
+            }
+        }, 700)
+
+        findViewById<ImageButton>(R.id.btnNotifications).setOnClickListener {
+            startActivity(Intent(this, NotificationsActivity::class.java))
+        }
 
         val serverUrl = findViewById<EditText>(R.id.serverUrl)
         val gatewayToken = findViewById<EditText>(R.id.gatewayToken)

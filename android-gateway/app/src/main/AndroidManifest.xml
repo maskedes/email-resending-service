@@ -10,8 +10,12 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <application android:label="E-NVOY Gateway" android:icon="@drawable/ic_envoy_lockup" android:roundIcon="@drawable/ic_envoy_lockup" android:theme="@style/Theme.ENVOY">
         <activity android:name=".DeviceHealthActivity" android:exported="false" />
+        <activity android:name=".NotificationsActivity" android:exported="false" />
+        <!-- Single splash: the branded window background is painted before MainActivity
+             draws, and its in-layout overlay holds the splash for a beat. No second
+             activity/transition, so tapping the icon goes straight to the splash. -->
         <activity
-            android:name=".SplashActivity"
+            android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.ENVOY.Splash">
             <intent-filter>
@@ -19,7 +23,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".MainActivity" android:exported="false" />
         <service android:name=".GatewayService" android:foregroundServiceType="dataSync" android:exported="false" />
         <receiver
             android:name=".BootCompletedReceiver"

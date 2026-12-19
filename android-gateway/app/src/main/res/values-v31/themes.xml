@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: same brand green and lockup icon as the app's
+         own splash, so the system starting window and our splash look like a
+         single screen instead of two. -->
+    <style name="Theme.ENVOY.Splash" parent="Theme.ENVOY">
+        <item name="android:windowBackground">@drawable/splash_bg</item>
+        <item name="android:statusBarColor">@color/envoy_brand_green</item>
+        <item name="android:navigationBarColor">@color/envoy_brand_green_dark</item>
+        <item name="android:windowSplashScreenBackground">@color/envoy_brand_green</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
