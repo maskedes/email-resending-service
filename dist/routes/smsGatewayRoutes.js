@@ -43,12 +43,20 @@ router.post('/register', async (req, res) => {
         return;
     }
     const { name, phoneNumber } = req.body || {};
-    const { gateway, rawToken } = await (0, smsGatewayService_js_1.createGateway)({ apiKeyId: valid.id, name, phoneNumber });
-    res.status(201).json({
-        gateway: { id: gateway.id, name: gateway.name, phone_number: gateway.phone_number, created_at: gateway.created_at },
-        gatewayToken: rawToken,
-        message: 'Save gatewayToken on the Android phone — it is shown only once.',
-    });
+    try {
+        const { gateway, rawToken } = await (0, smsGatewayService_js_1.createGateway)({ apiKeyId: valid.id, name, phoneNumber });
+        res.status(201).json({
+            gateway: { id: gateway.id, name: gateway.name, phone_number: gateway.phone_number, created_at: gateway.created_at },
+            gatewayToken: rawToken,
+            message: 'Save gatewayToken on the Android phone — it is shown only once.',
+        });
+    }
+    catch (err) {
+        // An unhandled rejection here used to hang the phone's request forever.
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error('[sms-gateway] register failed:', msg);
+        res.status(500).json({ error: { type: 'internal_error', message: 'Could not register the gateway.' } });
+    }
 });
 // Requires an API key. Without one we used to return EVERY gateway row for
 // every tenant (including the `gateway_token_hash` column) — a total

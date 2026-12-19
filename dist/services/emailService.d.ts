@@ -1,25 +1,15 @@
 export interface AttachmentInput {
-    /** Display name, e.g. "banner.png". */
     name?: string;
-    /** Resend-compatible alias for `name`. */
     filename?: string;
-    /** Base64-encoded file content (no data: URI prefix). */
     content: string;
-    /** Ignored by validation — the MIME type is detected from magic bytes. */
     content_type?: string;
 }
 export interface NormalizedAttachment {
     name: string;
-    /** Base64 content, decoded-length-tracked. */
     content: string;
     mimeType: string;
     bytes: number;
 }
-/**
- * Validates an attachments array for inline media on outgoing emails.
- * Images only (magic-byte sniffed, not the declared content_type), capped so a
- * single request can't bloat the emails table or the Brevo payload.
- */
 export declare function normalizeAttachments(input: unknown): NormalizedAttachment[] | undefined;
 export interface SendEmailInput {
     from?: string;
@@ -29,9 +19,7 @@ export interface SendEmailInput {
     text?: string;
     reply_to?: string;
     tags?: Record<string, string>;
-    /** Optional base64 image attachments (max 5 files, 2 MB each, 8 MB total). */
     attachments?: AttachmentInput[];
-    /** Optional schedule delay in milliseconds (future/scheduled sending). */
     scheduleInMs?: number;
 }
 export interface EmailRecord {
@@ -54,10 +42,7 @@ export declare function parseFrom(from?: string): {
     email: string;
     name: string;
 };
-/**
- * Accepts an email for delivery: records it (status = queued) and enqueues a
- * background job. Actual SMTP delivery happens in the worker.
- */
+/** Persist first, then enqueue. A queue failure is made visible and is never silently retried by the API. */
 export declare function sendEmail(apiKeyId: string, input: SendEmailInput): Promise<EmailRecord>;
 export declare function addEmailEvent(emailId: string, event: string, details?: string): Promise<void>;
 export declare function recordEmailSuccess(emailId: string, messageId: string): Promise<void>;

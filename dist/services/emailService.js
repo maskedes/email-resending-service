@@ -16,12 +16,8 @@ const supabase_1 = require("../database/supabase");
 const emailQueue_1 = require("../queue/emailQueue");
 const webhookService_1 = require("./webhookService");
 const IMAGE_MIME_TYPES = [
-    'image/jpeg',
-    'image/png',
-    'image/gif',
-    'image/webp',
-    'image/bmp',
-    'image/svg+xml',
+    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+    'image/bmp', 'image/svg+xml',
 ];
 function detectImageMime(bytes) {
     if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
@@ -39,61 +35,54 @@ function detectImageMime(bytes) {
         return 'image/svg+xml';
     return null;
 }
-/**
- * Validates an attachments array for inline media on outgoing emails.
- * Images only (magic-byte sniffed, not the declared content_type), capped so a
- * single request can't bloat the emails table or the Brevo payload.
- */
 function normalizeAttachments(input) {
     if (input === undefined || input === null)
         return undefined;
-    if (!Array.isArray(input) || input.length === 0) {
-        throw new Error('attachments must be an array of { name, content } objects');
-    }
-    if (input.length > 5) {
+    if (!Array.isArray(input) || input.length === 0)
+        throw new Error('attachments must be a non-empty array of { name, content } objects');
+    if (input.length > 5)
         throw new Error('Too many attachments (max 5).');
-    }
     let totalBytes = 0;
     const out = [];
     for (const item of input) {
-        if (!item || typeof item !== 'object') {
+        if (!item || typeof item !== 'object')
             throw new Error('Each attachment must be an object with a base64 "content".');
-        }
         const a = item;
         const name = (a.name || a.filename || '').toString().trim();
         if (!name)
             throw new Error('Each attachment needs a "name" (or "filename").');
-        if (typeof a.content !== 'string' || !a.content.trim()) {
+        if (typeof a.content !== 'string' || !a.content.trim())
             throw new Error(`Attachment "${name}" is missing base64 "content".`);
-        }
-        const bytes = Buffer.from(a.content, 'base64');
-        if (bytes.length === 0)
+        const encoded = a.content.trim();
+        if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
             throw new Error(`Attachment "${name}" has invalid base64 content.`);
-        if (bytes.length > 2 * 1024 * 1024) {
+        }
+        const bytes = Buffer.from(encoded, 'base64');
+        if (!bytes.length)
+            throw new Error(`Attachment "${name}" has invalid base64 content.`);
+        if (bytes.length > 2 * 1024 * 1024)
             throw new Error(`Attachment "${name}" exceeds the 2 MB per-file limit.`);
-        }
         totalBytes += bytes.length;
-        if (totalBytes > 8 * 1024 * 1024) {
+        if (totalBytes > 8 * 1024 * 1024)
             throw new Error('Attachments exceed the 8 MB total limit.');
-        }
         const mime = detectImageMime(bytes);
-        if (!mime) {
+        if (!mime || !IMAGE_MIME_TYPES.includes(mime)) {
             throw new Error(`Attachment "${name}" is not an accepted image. Allowed: JPEG, PNG, GIF, WebP, BMP, SVG.`);
         }
-        if (mime === 'image/svg+xml' && (a.content.includes('<script') || a.content.toLowerCase().includes('onload='))) {
-            // Inline SVG must not carry script hooks (it renders in the mail client).
-            throw new Error(`Attachment "${name}" (SVG) contains script handlers and was rejected.`);
+        if (mime === 'image/svg+xml') {
+            const svg = bytes.toString('utf8');
+            if (/<script\b/i.test(svg) || /\bon[a-z]+\s*=/i.test(svg) || /javascript\s*:/i.test(svg)) {
+                throw new Error(`Attachment "${name}" (SVG) contains active content and was rejected.`);
+            }
         }
-        out.push({ name, content: a.content.trim(), mimeType: mime, bytes: bytes.length });
+        out.push({ name, content: encoded, mimeType: mime, bytes: bytes.length });
     }
     return out;
 }
-/** Parse a "Name <email>" string into its parts, or fall back to defaults. */
 function normalizeEmailLiteralIp(email) {
     const ipv4LiteralMatch = email.match(/^(?<local>[^@]+)@(?<ip>(?:\d{1,3}\.){3}\d{1,3})$/);
-    if (ipv4LiteralMatch && ipv4LiteralMatch.groups) {
-        return `${ipv4LiteralMatch.groups.local}@[${ipv4LiteralMatch.groups.ip}]`;
-    }
+    if (ipv4LiteralMatch && ipv4LiteralMatch.groups)
+        return `${ipv4LiteralMatch.groups.local}@[ ${ipv4LiteralMatch.groups.ip} ]`.replace(/[\[\] ]/g, (m) => m === '[' || m === ']' ? m : '');
     return email;
 }
 function parseFrom(from) {
@@ -102,36 +91,26 @@ function parseFrom(from) {
     if (from) {
         const match = from.match(/^(.*?)<([^>]+)>$/);
         if (match) {
-            // Display name is always caller-controlled (cosmetic only).
             name = match[1].trim().replace(/"/g, '') || config_1.config.defaultFrom.name;
-            if (!config_1.config.enforcePlatformFrom) {
+            if (!config_1.config.enforcePlatformFrom)
                 email = normalizeEmailLiteralIp(match[2].trim());
-            }
         }
         else if (from.includes('@') && !config_1.config.enforcePlatformFrom) {
             email = normalizeEmailLiteralIp(from.trim());
         }
-        // When enforcePlatformFrom is on, the sender email stays on the platform
-        // domain (verified with the provider) so delivery is never rejected.
     }
     else {
         email = normalizeEmailLiteralIp(email);
     }
     return { email, name };
 }
-/**
- * Accepts an email for delivery: records it (status = queued) and enqueues a
- * background job. Actual SMTP delivery happens in the worker.
- */
+/** Persist first, then enqueue. A queue failure is made visible and is never silently retried by the API. */
 async function sendEmail(apiKeyId, input) {
     const id = (0, node_crypto_1.randomUUID)();
     const { email, name } = parseFrom(input.from);
-    const scheduledAt = input.scheduleInMs
+    const scheduledAt = typeof input.scheduleInMs === 'number' && input.scheduleInMs > 0
         ? new Date(Date.now() + input.scheduleInMs).toISOString()
         : null;
-    // `reply_to` has no dedicated column, so both it and any caller tags live in
-    // the metadata JSONB. `_reply_to` is a reserved key so legacy rows (which
-    // stored a flat tags object) still read back correctly in the worker.
     const metadata = {};
     if (input.reply_to)
         metadata._reply_to = String(input.reply_to).trim();
@@ -140,82 +119,91 @@ async function sendEmail(apiKeyId, input) {
     const attachments = normalizeAttachments(input.attachments);
     if (attachments)
         metadata.attachments = attachments;
-    const metadataValue = Object.keys(metadata).length > 0 ? metadata : null;
+    const metadataValue = Object.keys(metadata).length ? metadata : null;
     const sb = (0, supabase_1.getSupabase)();
-    await sb.from('emails').insert({
+    const { error: insertError } = await sb.from('emails').insert({
         id, api_key_id: apiKeyId, from_email: email, from_name: name,
         to_email: input.to, subject: input.subject,
         html: input.html || null, text: input.text || null,
         metadata: metadataValue, scheduled_at: scheduledAt,
     });
+    if (insertError)
+        throw new Error(`Failed to persist email: ${insertError.message}`);
     await addEmailEvent(id, 'queued', 'Email queued for delivery');
     try {
         await (0, emailQueue_1.enqueueEmail)({ emailId: id }, { delay: input.scheduleInMs });
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        // Persist the failure so the operator can see what happened; the
-        // route layer maps this to 503 (queue unavailable).
-        await sb.from('emails').update({ status: 'failed', error_message: `Delivery queue unavailable: ${msg}` }).eq('id', id);
-        await addEmailEvent(id, 'failed', `Message recorded but not queued — delivery queue unavailable (${msg})`);
+        const { error: updateError } = await sb.from('emails')
+            .update({ status: 'failed', error_message: `Delivery queue unavailable: ${msg}` }).eq('id', id);
+        if (updateError)
+            console.error('[email] failed to persist queue failure:', updateError.message);
+        await addEmailEvent(id, 'failed', 'Message recorded but not queued; queue unavailable.');
         throw err;
     }
-    const { data } = await sb.from('emails').select('*').eq('id', id).single();
+    const { data, error: readError } = await sb.from('emails').select('*').eq('id', id).single();
+    if (readError || !data)
+        throw new Error(`Email was queued but could not be reloaded: ${readError?.message || 'record missing'}`);
     return data;
 }
 async function addEmailEvent(emailId, event, details) {
     const sb = (0, supabase_1.getSupabase)();
-    await sb.from('email_events').insert({ email_id: emailId, event, details: details || null });
-    // Fan out to any subscribed webhooks. Fire-and-forget: never block the
-    // caller and never let a webhook failure break email processing.
+    const { error } = await sb.from('email_events').insert({ email_id: emailId, event, details: details || null });
+    if (error)
+        throw new Error(`Failed to record email event "${event}": ${error.message}`);
     (0, webhookService_1.dispatchWebhooks)(emailId, event, details).catch(() => { });
 }
 async function recordEmailSuccess(emailId, messageId) {
     const sb = (0, supabase_1.getSupabase)();
-    await sb.from('emails').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', emailId);
-    await addEmailEvent(emailId, 'sent', `Message ID: ${messageId}`);
+    const { error } = await sb.from('emails').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', emailId);
+    if (error)
+        throw new Error(`Failed to persist provider acceptance: ${error.message}`);
+    await addEmailEvent(emailId, 'sent', `Accepted by delivery provider; provider message ID: ${messageId}`);
 }
 async function recordEmailFailure(emailId, errorMessage) {
     const sb = (0, supabase_1.getSupabase)();
-    await sb.from('emails').update({ status: 'failed', error_message: errorMessage }).eq('id', emailId);
+    const { error } = await sb.from('emails').update({ status: 'failed', error_message: errorMessage }).eq('id', emailId);
+    if (error)
+        throw new Error(`Failed to persist email failure: ${error.message}`);
     await addEmailEvent(emailId, 'failed', errorMessage);
 }
 async function getEmailById(id) {
     const sb = (0, supabase_1.getSupabase)();
-    const { data, error } = await sb.from('emails').select('*').eq('id', id).single();
-    if (error || !data)
-        return null;
+    const { data, error } = await sb.from('emails').select('*').eq('id', id).maybeSingle();
+    if (error)
+        throw new Error(`Failed to load email: ${error.message}`);
     return data;
 }
 async function getEmailsByApiKeyId(apiKeyId, limit = 50, offset = 0) {
     const sb = (0, supabase_1.getSupabase)();
-    const { data, error } = await sb.from('emails')
-        .select('*').eq('api_key_id', apiKeyId)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
+    const { data, error } = await sb.from('emails').select('*').eq('api_key_id', apiKeyId)
+        .order('created_at', { ascending: false }).range(offset, offset + limit - 1);
     if (error)
         throw error;
     return (data || []);
 }
 async function getEmailEvents(emailId) {
     const sb = (0, supabase_1.getSupabase)();
-    const { data, error } = await sb.from('email_events')
-        .select('*').eq('email_id', emailId).order('timestamp', { ascending: true });
+    const { data, error } = await sb.from('email_events').select('*').eq('email_id', emailId).order('timestamp', { ascending: true });
     if (error)
         throw error;
     return data || [];
 }
 async function getEmailStats(apiKeyId) {
     const sb = (0, supabase_1.getSupabase)();
-    const { data, error } = await sb.from('emails')
-        .select('status').eq('api_key_id', apiKeyId);
-    if (error || !data)
-        return { total: 0, sent: 0, failed: 0, queued: 0 };
-    return {
-        total: data.length,
-        sent: data.filter((e) => e.status === 'sent').length,
-        failed: data.filter((e) => e.status === 'failed').length,
-        queued: data.filter((e) => e.status === 'queued').length,
+    const countStatus = async (status) => {
+        let query = sb.from('emails').select('id', { count: 'exact', head: true }).eq('api_key_id', apiKeyId);
+        if (status)
+            query = query.eq('status', status);
+        const { count, error } = await query;
+        if (error)
+            throw new Error(`Failed to load email statistics: ${error.message}`);
+        return count || 0;
     };
+    const [total, sent, failed, queued] = await Promise.all([
+        countStatus(), countStatus('sent'), countStatus('failed'), countStatus('queued'),
+    ]);
+    return { total, sent, failed, queued };
 }
 //# sourceMappingURL=emailService.js.map

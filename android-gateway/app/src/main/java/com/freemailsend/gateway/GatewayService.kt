@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.telephony.SmsManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
@@ -32,6 +33,8 @@ class GatewayService : Service() {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     private fun prefs(): SharedPreferences = getSharedPreferences("gateway", Context.MODE_PRIVATE)
+    /** SMS ids currently being sent, so a re-served poll job can't double-send. */
+    private val inFlight: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
     private fun serverUrl(): String = prefs().getString("serverUrl", "")!!.trimEnd('/')
     private fun gatewayToken(): String = prefs().getString("gatewayToken", "")!!
 
@@ -65,6 +68,10 @@ class GatewayService : Service() {
                     if (jobs != null) for (i in 0 until jobs.length()) {
                         val j = jobs.getJSONObject(i)
                         val id = j.getString("id"); val to = j.getString("to"); val text = j.getString("body")
+                        // The server keeps a job 'queued' until the phone reports a
+                        // result, so the same job can come back on the next poll.
+                        // Never send a message that is already in flight.
+                        if (!inFlight.add(id)) continue
                         sendSms(id, to, text)
                     }
                 }
@@ -86,6 +93,7 @@ class GatewayService : Service() {
             val sentReceiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
                     val ok = resultCode == android.app.Activity.RESULT_OK
+                    inFlight.remove(smsId)
                     logSms(smsId, to, body, if (ok) "sent" else "failed", if (ok) null else "SmsManager RESULT $resultCode")
                     scope.launch { reportResult(smsId, if (ok) "sent" else "failed", if (ok) null else "SmsManager RESULT $resultCode") }
                     try { unregisterReceiver(this) } catch (_: Exception) {}
@@ -95,14 +103,15 @@ class GatewayService : Service() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
                     val ok = resultCode == android.app.Activity.RESULT_OK
                     if (ok) {
+                        inFlight.remove(smsId)
                         logSms(smsId, to, body, "delivered", null)
                         scope.launch { reportResult(smsId, "delivered", null) }
                     }
                     try { unregisterReceiver(this) } catch (_: Exception) {}
                 }
             }
-            registerReceiver(sentReceiver, IntentFilter(sentAction))
-            registerReceiver(deliveredReceiver, IntentFilter(deliveredAction))
+            registerReceiverCompat(sentReceiver, IntentFilter(sentAction))
+            registerReceiverCompat(deliveredReceiver, IntentFilter(deliveredAction))
 
             if (parts.size <= 1) smsManager.sendTextMessage(to, null, body, sentPI, deliveredPI)
             else {
@@ -110,6 +119,7 @@ class GatewayService : Service() {
                 smsManager.sendMultipartTextMessage(to, null, parts, sentList, deliveredList)
             }
         } catch (e: Exception) {
+            inFlight.remove(smsId)
             logSms(smsId, to, body, "failed", e.message)
             scope.launch { reportResult(smsId, "failed", e.message) }
         }
@@ -166,6 +176,15 @@ class GatewayService : Service() {
                 .putBoolean("lastHeartbeatOk", false)
                 .apply()
         }
+    }
+
+    /**
+     * Context-registered receivers must pass RECEIVER_NOT_EXPORTED on
+     * Android 14+ (targetSdk 34) or registerReceiver throws SecurityException.
+     * ContextCompat applies the flag only where the platform supports it.
+     */
+    private fun registerReceiverCompat(receiver: BroadcastReceiver, filter: IntentFilter) {
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun createChannel() {

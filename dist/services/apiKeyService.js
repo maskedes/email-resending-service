@@ -146,6 +146,15 @@ async function deleteApiKey(id) {
     await sb.from('webhooks').delete().eq('api_key_id', id);
     await sb.from('domains').delete().eq('api_key_id', id);
     await sb.from('templates').delete().eq('api_key_id', id);
+    // SMS children also reference the key; leaving them behind made the
+    // api_keys delete fail with a foreign-key violation.
+    const { data: sms } = await sb.from('sms_messages').select('id').eq('api_key_id', id);
+    if (sms && sms.length > 0) {
+        const smsIds = sms.map((s) => s.id);
+        await sb.from('sms_events').delete().in('sms_id', smsIds);
+        await sb.from('sms_messages').delete().eq('api_key_id', id);
+    }
+    await sb.from('sms_gateways').delete().eq('api_key_id', id);
     invalidateApiKeyCacheById(id);
     const { error } = await sb.from('api_keys').delete().eq('id', id);
     return !error;
