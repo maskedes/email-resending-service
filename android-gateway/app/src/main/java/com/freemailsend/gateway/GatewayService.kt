@@ -50,7 +50,13 @@ class GatewayService : Service() {
         return START_STICKY
     }
 
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() {
+        // Cleared on a normal stop; a low-memory kill skips onDestroy, so the
+        // flag stays true and the gateway is restarted on the next launch.
+        prefs().edit().putBoolean("gatewayRunning", false).apply()
+        scope.cancel()
+        super.onDestroy()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 
     private suspend fun pollLoop() {

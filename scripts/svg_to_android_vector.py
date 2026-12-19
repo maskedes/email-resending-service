@@ -9,10 +9,17 @@ Usage:
 
 Only <path fill="#RRGGBB" d="..."> elements are converted (the brand SVGs are
 exactly that). Colours and path data are copied 1:1 - no visual changes.
+
+AAPT2 replaces resource strings longer than 32767 chars with the literal text
+"STRING_TOO_LARGE", which Android then parses as invalid path verbs. Each SVG
+path is therefore split into its individual M...Z contours (same fill colour),
+so every emitted android:pathData stays well under that limit.
 """
 import argparse
 import re
 import sys
+
+AAPT_STRING_LIMIT = 32767
 
 
 def convert(svg_path: str, xml_path: str, size: str = "108dp") -> int:
@@ -34,14 +41,22 @@ def convert(svg_path: str, xml_path: str, size: str = "108dp") -> int:
         '    android:viewportWidth="%s"' % vw,
         '    android:viewportHeight="%s">' % vh,
     ]
+    count = 0
     for fill, d in paths:
-        out.append('    <path')
-        out.append('        android:fillColor="%s"' % fill.upper())
-        out.append('        android:pathData="%s" />' % d)
+        # Split into individual subpaths (each starts with M/m) so no single
+        # string exceeds AAPT2's 32767-char limit. Fill rule stays equivalent.
+        contours = [p.strip() for p in re.split(r"(?=[Mm])", d) if p.strip()]
+        for contour in contours:
+            if len(contour) >= AAPT_STRING_LIMIT:
+                sys.exit("a single contour exceeds AAPT2 string limit: %d chars" % len(contour))
+            out.append('    <path')
+            out.append('        android:fillColor="%s"' % fill.upper())
+            out.append('        android:pathData="%s" />' % contour)
+            count += 1
     out.append('</vector>')
 
     open(xml_path, "w", encoding="utf-8").write("\n".join(out) + "\n")
-    return len(paths)
+    return count
 
 
 if __name__ == "__main__":

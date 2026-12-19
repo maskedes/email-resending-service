@@ -119,6 +119,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Recover from a low-memory kill: if the gateway was running when the
+        // process died, bring the foreground service back on this launch.
+        if (prefs().getBoolean("gatewayRunning", false)) {
+            val url = prefs().getString("serverUrl", "") ?: ""
+            val token = prefs().getString("gatewayToken", "") ?: ""
+            if (url.isNotEmpty() && token.isNotEmpty() && ensurePermissions()) startGateway()
+        }
+
         // Auto-start on boot preference
         val autoStart = findViewById<android.widget.Switch>(R.id.autoStartSwitch)
         autoStart.isChecked = prefs().getBoolean("autoStartOnBoot", true)
