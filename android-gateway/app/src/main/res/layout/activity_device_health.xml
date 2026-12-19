@@ -5,7 +5,7 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent">
 
-  <!-- Sticky teal header -->
+  <!-- Sticky E-NVOY green header (brand SVG #01CD93) -->
   <LinearLayout
     android:id="@+id/header"
     android:orientation="vertical"
