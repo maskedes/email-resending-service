@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash window background: E-NVOY teal gradient + the vector mark. -->
+<!-- Splash window background: E-NVOY brand-green gradient + the vector mark. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item>
     <shape android:shape="rectangle">
       <gradient
           android:type="linear"
           android:angle="160"
-          android:startColor="#008577"
-          android:endColor="#006C60" />
+          android:startColor="@color/envoy_brand_green"
+          android:endColor="@color/envoy_brand_green_dark" />
     </shape>
   </item>
   <item

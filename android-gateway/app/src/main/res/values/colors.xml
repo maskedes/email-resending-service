@@ -22,4 +22,7 @@
   <color name="envoy_teal_on_container">#10312B</color>
   <color name="envoy_teal_soft">#F0F7F6</color>        <!-- soft row bg -->
   <color name="envoy_gray_divider">#E0E0E0</color>
+  <!-- Brand green from the E-NVOY mark SVG (#01CD93) and its darker shade. -->
+  <color name="envoy_brand_green">#01CD93</color>
+  <color name="envoy_brand_green_dark">#007A5A</color>
 </resources>

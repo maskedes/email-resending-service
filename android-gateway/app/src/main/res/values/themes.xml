@@ -18,7 +18,7 @@
        is visible before the activity draws anything. -->
   <style name="Theme.ENVOY.Splash" parent="Theme.ENVOY">
     <item name="android:windowBackground">@drawable/splash_bg</item>
-    <item name="android:statusBarColor">@color/envoy_teal</item>
-    <item name="android:navigationBarColor">@color/envoy_teal_dark</item>
+    <item name="android:statusBarColor">@color/envoy_brand_green</item>
+    <item name="android:navigationBarColor">@color/envoy_brand_green_dark</item>
   </style>
 </resources>
