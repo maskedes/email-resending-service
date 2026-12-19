@@ -160,7 +160,7 @@
           android:background="@drawable/field_bg" />
 
         <TextView android:textSize="11sp" android:textColor="@color/envoy_text_muted"
-          android:layout_marginTop="12dp" android:text="Gateway token"
+          android:layout_marginTop="12dp" android:text="API key"
           android:layout_width="wrap_content" android:layout_height="wrap_content" />
         <EditText
           android:id="@+id/gatewayToken"

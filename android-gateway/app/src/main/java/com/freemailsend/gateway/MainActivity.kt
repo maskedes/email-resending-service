@@ -34,6 +34,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        /**
+         * The relay this build talks to. The URL field is pre-filled with it and
+         * locked, so users only enter their API key; long-press the field to
+         * switch to a self-hosted server.
+         */
+        const val DEFAULT_SERVER_URL = "https://mailenvoy.qd.je"
+    }
+
     private fun prefs(): SharedPreferences = getSharedPreferences("gateway", Context.MODE_PRIVATE)
 
     /** Whether a pending Start action should fire once permissions resolve. */
@@ -103,8 +112,24 @@ class MainActivity : AppCompatActivity() {
         val btnStart = findViewById<Button>(R.id.btnStart)
         val btnStop = findViewById<Button>(R.id.btnStop)
 
-        serverUrl.setText(prefs().getString("serverUrl", ""))
+        // Server URL is pre-set: store the default on first launch so Save,
+        // Start, Stop, boot and the service all see the same relay address.
+        val savedUrl = prefs().getString("serverUrl", "").orEmpty()
+        if (savedUrl.isEmpty()) prefs().edit().putString("serverUrl", DEFAULT_SERVER_URL).apply()
+        serverUrl.setText(savedUrl.ifEmpty { DEFAULT_SERVER_URL })
         gatewayToken.setText(prefs().getString("gatewayToken", ""))
+
+        // Locked by default (users only need the API key); long-press unlocks it.
+        serverUrl.isFocusable = false
+        serverUrl.isFocusableInTouchMode = false
+        serverUrl.isLongClickable = true
+        serverUrl.setOnLongClickListener {
+            serverUrl.isFocusable = true
+            serverUrl.isFocusableInTouchMode = true
+            serverUrl.requestFocus()
+            Toast.makeText(this, "Server URL editable (self-hosted)", Toast.LENGTH_SHORT).show()
+            true
+        }
 
         // Device identity line (TextBee-style "Device ID:")
         val deviceId = android.provider.Settings.Secure.getString(
@@ -177,7 +202,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener outer@{
-            val url = serverUrl.text.toString().trim().trimEnd('/')
+            val url = serverUrl.text.toString().trim().trimEnd('/').ifEmpty { DEFAULT_SERVER_URL }
             val token = gatewayToken.text.toString().trim()
             if (url.isEmpty() || token.isEmpty()) {
                 Toast.makeText(this, "Fill server URL and gateway token", Toast.LENGTH_SHORT).show()
@@ -188,6 +213,14 @@ class MainActivity : AppCompatActivity() {
             testConnection(url, token, status)
         }
         btnStart.setOnClickListener outer@{
+            // Use what is on screen: auto-save the API key so Start works even
+            // without pressing Save first.
+            gatewayToken.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
+                prefs().edit().putString("gatewayToken", it).apply()
+            }
+            serverUrl.text.toString().trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let {
+                prefs().edit().putString("serverUrl", it).apply()
+            }
             val url = prefs().getString("serverUrl", "") ?: ""
             val token = prefs().getString("gatewayToken", "") ?: ""
             if (url.isEmpty() || token.isEmpty()) {
