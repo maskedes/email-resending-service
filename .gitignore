@@ -48,3 +48,6 @@ scripts/.last-api-key
 
 # Never commit DKIM/private keys
 *.private.pem
+
+# Signed gateway APK is deployed, not committed
+dashboard/public/gateway/*.apk

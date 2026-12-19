@@ -21,6 +21,7 @@
 
   <!-- Neutrals. -->
   <color name="envoy_bg">#F8FAFC</color>
+  <color name="envoy_soft_bg">#F1F5F9</color>
   <color name="envoy_surface">#FFFFFF</color>
   <color name="envoy_outline">#CBD5E1</color>
   <color name="envoy_text">#0F172A</color>

@@ -1,0 +1,11 @@
+# Build artifacts
+.gradle/
+build/
+local.properties
+*.log
+
+# Signing secrets - never commit the upload keystore or its passwords
+keystore.properties
+keystore/
+*.jks
+*.keystore

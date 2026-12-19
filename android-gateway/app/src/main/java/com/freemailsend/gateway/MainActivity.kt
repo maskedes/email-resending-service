@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -104,6 +105,71 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btnNotifications).setOnClickListener {
             startActivity(Intent(this, NotificationsActivity::class.java))
         }
+
+        // Bottom navigation: one screen at a time.
+        val screens = listOf(R.id.screenHome, R.id.screenLogs, R.id.screenPermissions, R.id.screenSettings)
+        fun showScreen(index: Int) {
+            screens.forEachIndexed { i, id ->
+                findViewById<View>(id)?.visibility = if (i == index) View.VISIBLE else View.GONE
+            }
+            val nav = findViewById<LinearLayout>(R.id.bottomNav)
+            for (i in 0 until nav.childCount) {
+                val item = nav.getChildAt(i) as android.view.ViewGroup
+                val color = ContextCompat.getColor(
+                    this, if (i == index) R.color.envoy_brand_green else R.color.envoy_text_muted
+                )
+                for (j in 0 until item.childCount) {
+                    when (val child = item.getChildAt(j)) {
+                        is ImageView -> child.setColorFilter(color)
+                        is TextView -> child.setTextColor(color)
+                    }
+                }
+            }
+            findViewById<android.widget.ScrollView>(R.id.scrollBody)?.scrollTo(0, 0)
+            if (index == 1) refreshLogs()
+        }
+        findViewById<View>(R.id.navHome).setOnClickListener { showScreen(0) }
+        findViewById<View>(R.id.navLogs).setOnClickListener { showScreen(1) }
+        findViewById<View>(R.id.navPermissions).setOnClickListener { showScreen(2) }
+        findViewById<View>(R.id.navSettings).setOnClickListener { showScreen(3) }
+
+        findViewById<View>(R.id.openNotificationCentreBtn)?.setOnClickListener {
+            startActivity(Intent(this, NotificationsActivity::class.java))
+        }
+
+        // Permissions screen actions.
+        findViewById<Button>(R.id.grantNotificationPermissionBtn)?.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                permLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            } else {
+                Toast.makeText(this, "Notifications already allowed", Toast.LENGTH_SHORT).show()
+            }
+        }
+        findViewById<Button>(R.id.batteryOptimizationBtn)?.setOnClickListener {
+            val pm = getSystemService(android.os.PowerManager::class.java)
+            if (pm?.isIgnoringBatteryOptimizations(packageName) == true) {
+                Toast.makeText(this, "Battery optimisation already disabled", Toast.LENGTH_SHORT).show()
+            } else {
+                try {
+                    startActivity(
+                        Intent(
+                            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:$packageName")
+                        )
+                    )
+                } catch (_: Exception) {
+                    startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+        }
+
+        // OTA updates: silent check on launch, manual check from Settings.
+        findViewById<Button>(R.id.checkUpdatesBtn)?.setOnClickListener {
+            checkForUpdates(showUpToDateToast = true)
+        }
+        checkForUpdates(showUpToDateToast = false)
 
         val serverUrl = findViewById<EditText>(R.id.serverUrl)
         val gatewayToken = findViewById<EditText>(R.id.gatewayToken)
@@ -257,6 +323,33 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         try { unregisterReceiver(logReceiver) } catch (_: Exception) {}
+    }
+
+    /** Checks the relay's update manifest and offers to install a newer build. */
+    private fun checkForUpdates(showUpToDateToast: Boolean) {
+        val subtitle = findViewById<TextView>(R.id.updateSubtitleTxt)
+        subtitle?.text = "Checking…"
+        UpdateChecker.check(
+            this,
+            onResult = { info ->
+                if (info == null) {
+                    subtitle?.text = "Up to date"
+                    if (showUpToDateToast) Toast.makeText(this, "You are up to date", Toast.LENGTH_SHORT).show()
+                } else {
+                    subtitle?.text = "Update available: ${info.versionName}"
+                    androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Update available")
+                        .setMessage("E-NVOY Gateway ${info.versionName}\n\n${info.notes}")
+                        .setPositiveButton("Update") { _, _ -> UpdateChecker.downloadAndInstall(this, info) }
+                        .setNegativeButton("Later", null)
+                        .show()
+                }
+            },
+            onError = { msg ->
+                subtitle?.text = "Check failed"
+                if (showUpToDateToast) Toast.makeText(this, "Update check failed: $msg", Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     private fun startGateway() {
